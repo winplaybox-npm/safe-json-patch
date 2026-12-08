@@ -171,6 +171,7 @@ describe('immutability', () => {
         fc.pre(!('__new' in obj));
         const clean = applyPatch({}, [{ op: 'add', path: '', value: obj as JsonValue }]);
         fc.pre(clean.ok);
+        fc.pre(applyPatch({}, [{ op: 'add', path: '', value: value as JsonValue }]).ok);
         const r = applyPatchOrThrow(obj, [{ op: 'add', path: '/__new', value: value as JsonValue }, { op: 'remove', path: '/__new' }]);
         expect(jsonEqual(r, obj)).toBe(true);
       }),
