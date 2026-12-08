@@ -142,7 +142,8 @@ describe('immutability', () => {
     expect(value.nested).toEqual([1]);
   });
 
-  const json = fc.jsonValue({ maxDepth: 4 }) as fc.Arbitrary<JsonValue>;
+  const isSafe = (v: unknown) => applyPatch({}, [{ op: 'add', path: '', value: v as JsonValue }]).ok;
+  const json = (fc.jsonValue({ maxDepth: 4 }) as fc.Arbitrary<JsonValue>).filter(isSafe);
   const pathsOf = (v: JsonValue, prefix: string[] = []): string[][] => {
     const here = [prefix];
     if (Array.isArray(v)) return here.concat(...v.map((c, i) => pathsOf(c, [...prefix, String(i)])));
@@ -169,9 +170,7 @@ describe('immutability', () => {
     fc.assert(
       fc.property(fc.dictionary(fc.string(), fc.jsonValue({ maxDepth: 2 })), fc.jsonValue({ maxDepth: 2 }), (obj, value) => {
         fc.pre(!('__new' in obj));
-        const clean = applyPatch({}, [{ op: 'add', path: '', value: obj as JsonValue }]);
-        fc.pre(clean.ok);
-        fc.pre(applyPatch({}, [{ op: 'add', path: '', value: value as JsonValue }]).ok);
+        fc.pre(isSafe(obj) && isSafe(value));
         const r = applyPatchOrThrow(obj, [{ op: 'add', path: '/__new', value: value as JsonValue }, { op: 'remove', path: '/__new' }]);
         expect(jsonEqual(r, obj)).toBe(true);
       }),
